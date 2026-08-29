@@ -123,8 +123,124 @@ const TaskUI = {
   },
 };
 
+const Timer = {
+  startTime: null,
+  running: false,
+  totalSeconds: 0,
+  interval: null,
+  sessions: 0,
+
+  format(seconds) {
+    const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+    const secs = String(Math.floor(seconds % 60)).padStart(2, '0');
+    return `${hrs}:${mins}:${secs}`;
+  },
+
+  tick() {
+    if (!this.startTime) return;
+
+    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.textContent = this.format(this.totalSeconds + elapsed);
+    }
+  },
+
+  start() {
+    if (this.running) return;
+
+    this.startTime = Date.now();
+    this.running = true;
+    const timerSection = document.getElementById('timer-section');
+    const display = document.getElementById('timer-display');
+    if (timerSection) {
+      timerSection.classList.add('running');
+    }
+    if (display) {
+      display.classList.add('timer-running');
+    }
+
+    this.interval = setInterval(() => this.tick(), 1000);
+  },
+
+  stop() {
+    if (!this.running) return;
+
+    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+    this.totalSeconds += elapsed;
+    this.running = false;
+    this.startTime = null;
+
+    this.sessions += 1;
+
+    const timerSection = document.getElementById('timer-section');
+    if (timerSection) {
+      timerSection.classList.remove('running');
+    }
+
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.remove('timer-running');
+    }
+
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+
+    if (display) {
+      display.textContent = this.format(this.totalSeconds);
+    }
+
+    const sessionCount = document.getElementById('session-count');
+    if (sessionCount) {
+      sessionCount.textContent = `Sessions today: ${this.sessions}`;
+    }
+  },
+
+  reset() {
+    this.startTime = null;
+    this.running = false;
+    this.totalSeconds = 0;
+
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+
+    const timerSection = document.getElementById('timer-section');
+    if (timerSection) {
+      timerSection.classList.remove('running');
+    }
+
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.remove('timer-running');
+      display.textContent = '00:00:00';
+    }
+  },
+};
+
 window.TaskManager = TaskManager;
 window.TaskUI = TaskUI;
+window.Timer = Timer;
+
+const startTimerButton = document.getElementById('start-timer-btn');
+const stopTimerButton = document.getElementById('stop-timer-btn');
+const resetTimerButton = document.getElementById('reset-timer-btn');
+
+if (startTimerButton) {
+  startTimerButton.addEventListener('click', () => Timer.start());
+}
+
+if (stopTimerButton) {
+  stopTimerButton.addEventListener('click', () => Timer.stop());
+}
+
+if (resetTimerButton) {
+  resetTimerButton.addEventListener('click', () => Timer.reset());
+}
 
 TaskUI.bindAddTask();
 TaskUI.render();
