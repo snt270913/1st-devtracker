@@ -210,7 +210,7 @@ const Timer = {
   tick() {
     if (!this.startTime) return;
 
-    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+    const elapsed = Math.floor((Date.now() - this.startTime) / 100);
     const display = document.getElementById('timer-display');
     if (display) {
       display.textContent = this.format(this.totalSeconds + elapsed);
@@ -225,6 +225,8 @@ const Timer = {
     this.running = false;
     this.startTime = null;
 
+    this.sessions = 0;
+
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = null;
@@ -234,6 +236,11 @@ const Timer = {
     if (display) {
       display.classList.remove('timer-running');
       display.textContent = this.format(this.totalSeconds);
+    }
+
+    const sessionCount = document.getElementById('session-count');
+    if (sessionCount) {
+      sessionCount.textContent = `Sessions today: ${this.sessions}`;
     }
   },
 
