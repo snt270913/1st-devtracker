@@ -49,5 +49,72 @@ const TaskManager = {
   },
 };
 
+const TaskUI = {
+  render() {
+    const list = document.getElementById('task-list');
+    if (!list) return;
+
+    list.innerHTML = '';
+
+    TaskManager.getAll().forEach((task) => {
+      const item = document.createElement('li');
+      item.className = `task-item${task.done ? ' done' : ''}`;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = task.done;
+      checkbox.addEventListener('change', () => {
+        TaskManager.toggle(task.id);
+        TaskUI.render();
+      });
+
+      const taskText = document.createElement('span');
+      taskText.textContent = task.text;
+      taskText.className = `task-text${task.done ? ' done' : ''}`;
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Delete';
+      deleteButton.className = 'delete-task-btn';
+      deleteButton.addEventListener('click', () => {
+        TaskManager.delete(task.id);
+        TaskUI.render();
+      });
+
+      item.appendChild(checkbox);
+      item.appendChild(taskText);
+      item.appendChild(deleteButton);
+      list.appendChild(item);
+    });
+  },
+
+  bindAddTask() {
+    const input = document.getElementById('task-input');
+    const button = document.getElementById('add-task-btn');
+
+    if (!input || !button) return;
+
+    const handleAdd = () => {
+      const text = input.value.trim();
+      if (!text) return;
+
+      TaskManager.add(text);
+      input.value = '';
+      TaskUI.render();
+    };
+
+    button.addEventListener('click', handleAdd);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        handleAdd();
+      }
+    });
+  },
+};
+
 window.TaskManager = TaskManager;
+window.TaskUI = TaskUI;
+
+TaskUI.bindAddTask();
+TaskUI.render();
 
