@@ -93,7 +93,7 @@ body {
 }
 
 #timer-display.timer-running {
-  color: var(--accent);
+  color: #facc15;
 }
 
 .timer-controls {
