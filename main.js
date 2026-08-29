@@ -222,13 +222,40 @@ const Timer = {
   },
 };
 
+const ThemeManager = {
+  init() {
+    const savedTheme = localStorage.getItem('devtrack-theme');
+    const isLight = savedTheme === 'light';
+    document.body.classList.toggle('light-mode', isLight);
+
+    const themeButton = document.getElementById('theme-btn');
+    if (themeButton) {
+      themeButton.textContent = isLight ? '☀' : '🌙';
+    }
+  },
+
+  toggle() {
+    const isLight = document.body.classList.toggle('light-mode');
+    const themeButton = document.getElementById('theme-btn');
+    const theme = isLight ? 'light' : 'dark';
+
+    localStorage.setItem('devtrack-theme', theme);
+
+    if (themeButton) {
+      themeButton.textContent = isLight ? '☀' : '🌙';
+    }
+  },
+};
+
 window.TaskManager = TaskManager;
 window.TaskUI = TaskUI;
 window.Timer = Timer;
+window.ThemeManager = ThemeManager;
 
 const startTimerButton = document.getElementById('start-timer-btn');
 const stopTimerButton = document.getElementById('stop-timer-btn');
 const resetTimerButton = document.getElementById('reset-timer-btn');
+const themeButton = document.getElementById('theme-btn');
 
 if (startTimerButton) {
   startTimerButton.addEventListener('click', () => Timer.start());
@@ -242,6 +269,11 @@ if (resetTimerButton) {
   resetTimerButton.addEventListener('click', () => Timer.reset());
 }
 
+if (themeButton) {
+  themeButton.addEventListener('click', () => ThemeManager.toggle());
+}
+
+ThemeManager.init();
 TaskUI.bindAddTask();
 TaskUI.render();
 
