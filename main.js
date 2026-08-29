@@ -213,7 +213,7 @@ const ThemeManager = {
 const Timer = {
   startTime: null,
   running: false,
-  totalSeconds: 0,
+  totalSeconds: parseInt(localStorage.getItem('devtrack-timer') || '0', 10),
   interval: null,
   sessions: 0,
 
@@ -250,6 +250,7 @@ const Timer = {
     this.startTime = null;
 
     this.sessions += 1;
+    localStorage.setItem('devtrack-timer', this.totalSeconds);
 
     if (this.interval) {
       clearInterval(this.interval);
@@ -272,6 +273,9 @@ const Timer = {
     this.startTime = null;
     this.running = false;
     this.totalSeconds = 0;
+    this.sessions = 0;
+
+    localStorage.removeItem('devtrack-timer');
 
     if (this.interval) {
       clearInterval(this.interval);
@@ -282,6 +286,11 @@ const Timer = {
     if (display) {
       display.classList.remove('timer-running');
       display.textContent = '00:00:00';
+    }
+
+    const sessionCount = document.getElementById('session-count');
+    if (sessionCount) {
+      sessionCount.textContent = 'Sessions today: 0';
     }
   },
 
@@ -308,6 +317,7 @@ if (exportCsvButton) {
 const startTimerButton = document.getElementById('start-timer-btn');
 const stopTimerButton = document.getElementById('stop-timer-btn');
 const resetTimerButton = document.getElementById('reset-timer-btn');
+const resetDayTimerButton = document.getElementById('reset-day-timer-btn');
 const themeButton = document.getElementById('theme-btn');
 
 if (startTimerButton) {
@@ -322,8 +332,30 @@ if (resetTimerButton) {
   resetTimerButton.addEventListener('click', () => Timer.reset());
 }
 
+if (resetDayTimerButton) {
+  resetDayTimerButton.addEventListener('click', () => {
+    Timer.totalSeconds = 0;
+    Timer.sessions = 0;
+    localStorage.removeItem('devtrack-timer');
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.remove('timer-running');
+      display.textContent = '00:00:00';
+    }
+    const sessionCount = document.getElementById('session-count');
+    if (sessionCount) {
+      sessionCount.textContent = 'Sessions today: 0';
+    }
+  });
+}
+
 if (themeButton) {
   themeButton.addEventListener('click', () => ThemeManager.toggle());
+}
+
+const display = document.getElementById('timer-display');
+if (display) {
+  display.textContent = Timer.format(Timer.totalSeconds);
 }
 
 ThemeManager.init();
