@@ -23,6 +23,9 @@ const TaskManager = {
 
     this.tasks.push(task);
     this.save();
+    if (typeof StatsManager !== 'undefined') {
+      StatsManager.refresh();
+    }
     return task;
   },
 
@@ -31,12 +34,18 @@ const TaskManager = {
       task.id === id ? { ...task, done: !task.done } : task
     );
     this.save();
+    if (typeof StatsManager !== 'undefined') {
+      StatsManager.refresh();
+    }
     return this.tasks.find((task) => task.id === id);
   },
 
   delete(id) {
     this.tasks = this.tasks.filter((task) => task.id !== id);
     this.save();
+    if (typeof StatsManager !== 'undefined') {
+      StatsManager.refresh();
+    }
     return this.tasks;
   },
 
@@ -97,6 +106,9 @@ const TaskUI = {
     });
 
     updateBadge();
+    if (typeof StatsManager !== 'undefined') {
+      StatsManager.refresh();
+    }
   },
 
   bindAddTask() {
@@ -123,102 +135,53 @@ const TaskUI = {
   },
 };
 
-const Timer = {
-  startTime: null,
-  running: false,
-  totalSeconds: 0,
-  interval: null,
-  sessions: 0,
+const StatsManager = {
+  refresh() {
+    const tasks = TaskManager.getAll();
+    const total = tasks.length;
+    const completed = tasks.filter((task) => task.done).length;
+    const remaining = tasks.filter((task) => !task.done).length;
+    const completionRate = total === 0 ? 0 : Math.round((completed / total) * 100);
+    const focusMinutes = Math.floor((Timer.totalSeconds || 0) / 60);
 
-  format(seconds) {
-    const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-    const secs = String(Math.floor(seconds % 60)).padStart(2, '0');
-    return `${hrs}:${mins}:${secs}`;
+    const completedEl = document.getElementById('tasks-completed');
+    const remainingEl = document.getElementById('tasks-remaining');
+    const rateEl = document.getElementById('completion-rate');
+    const minutesEl = document.getElementById('focus-minutes');
+
+    if (completedEl) completedEl.textContent = String(completed);
+    if (remainingEl) remainingEl.textContent = String(remaining);
+    if (rateEl) rateEl.textContent = String(completionRate);
+    if (minutesEl) minutesEl.textContent = String(focusMinutes);
+  },
+};
+
+const ExportManager = {
+  toCSV() {
+    const tasks = TaskManager.getAll();
+    const header = 'id,text,done,createdAt';
+    const rows = tasks.map((task) => {
+      const text = `"${String(task.text).replace(/"/g, '""')}"`;
+      return `${task.id},${text},${task.done},${task.createdAt}`;
+    });
+    return [header, ...rows].join('\n');
   },
 
-  tick() {
-    if (!this.startTime) return;
-
-    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
-    const display = document.getElementById('timer-display');
-    if (display) {
-      display.textContent = this.format(this.totalSeconds + elapsed);
-    }
+  download(name, content) {
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   },
 
-  start() {
-    if (this.running) return;
-
-    this.startTime = Date.now();
-    this.running = true;
-    const timerSection = document.getElementById('timer-section');
-    const display = document.getElementById('timer-display');
-    if (timerSection) {
-      timerSection.classList.add('running');
-    }
-    if (display) {
-      display.classList.add('timer-running');
-    }
-
-    this.interval = setInterval(() => this.tick(), 1000);
-  },
-
-  stop() {
-    if (!this.running) return;
-
-    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
-    this.totalSeconds += elapsed;
-    this.running = false;
-    this.startTime = null;
-
-    this.sessions += 1;
-
-    const timerSection = document.getElementById('timer-section');
-    if (timerSection) {
-      timerSection.classList.remove('running');
-    }
-
-    const display = document.getElementById('timer-display');
-    if (display) {
-      display.classList.remove('timer-running');
-    }
-
-    if (this.interval) {
-      clearInterval(this.interval);
-      this.interval = null;
-    }
-
-    if (display) {
-      display.textContent = this.format(this.totalSeconds);
-    }
-
-    const sessionCount = document.getElementById('session-count');
-    if (sessionCount) {
-      sessionCount.textContent = `Sessions today: ${this.sessions}`;
-    }
-  },
-
-  reset() {
-    this.startTime = null;
-    this.running = false;
-    this.totalSeconds = 0;
-
-    if (this.interval) {
-      clearInterval(this.interval);
-      this.interval = null;
-    }
-
-    const timerSection = document.getElementById('timer-section');
-    if (timerSection) {
-      timerSection.classList.remove('running');
-    }
-
-    const display = document.getElementById('timer-display');
-    if (display) {
-      display.classList.remove('timer-running');
-      display.textContent = '00:00:00';
-    }
+  exportTasks() {
+    const csvString = this.toCSV();
+    this.download('tasks.csv', csvString);
   },
 };
 
@@ -247,10 +210,100 @@ const ThemeManager = {
   },
 };
 
+const Timer = {
+  startTime: null,
+  running: false,
+  totalSeconds: 0,
+  interval: null,
+  sessions: 0,
+
+  start() {
+    if (this.running) return;
+
+    this.startTime = Date.now();
+    this.running = true;
+
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.add('timer-running');
+    }
+
+    this.interval = setInterval(() => this.tick(), 1000);
+  },
+
+  tick() {
+    if (!this.startTime) return;
+
+    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.textContent = this.format(this.totalSeconds + elapsed);
+    }
+  },
+
+  stop() {
+    if (!this.running) return;
+
+    const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+    this.totalSeconds += elapsed;
+    this.running = false;
+    this.startTime = null;
+
+    this.sessions += 1;
+
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.remove('timer-running');
+      display.textContent = this.format(this.totalSeconds);
+    }
+
+    const sessionCount = document.getElementById('session-count');
+    if (sessionCount) {
+      sessionCount.textContent = `Sessions today: ${this.sessions}`;
+    }
+  },
+
+  reset() {
+    this.startTime = null;
+    this.running = false;
+    this.totalSeconds = 0;
+
+    if (this.interval) {
+      clearInterval(this.interval);
+      this.interval = null;
+    }
+
+    const display = document.getElementById('timer-display');
+    if (display) {
+      display.classList.remove('timer-running');
+      display.textContent = '00:00:00';
+    }
+  },
+
+  format(seconds) {
+    const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+    const secs = String(Math.floor(seconds % 60)).padStart(2, '0');
+    return `${hrs}:${mins}:${secs}`;
+  },
+};
+
 window.TaskManager = TaskManager;
 window.TaskUI = TaskUI;
 window.Timer = Timer;
+window.StatsManager = StatsManager;
+window.ExportManager = ExportManager;
 window.ThemeManager = ThemeManager;
+
+const exportCsvButton = document.getElementById('export-csv-btn');
+if (exportCsvButton) {
+  exportCsvButton.addEventListener('click', () => ExportManager.exportTasks());
+}
 
 const startTimerButton = document.getElementById('start-timer-btn');
 const stopTimerButton = document.getElementById('stop-timer-btn');
