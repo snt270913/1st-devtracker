@@ -49,6 +49,15 @@ const TaskManager = {
   },
 };
 
+function updateBadge() {
+  const badge = document.getElementById('task-count');
+  if (!badge) return;
+
+  const remaining = TaskManager.getAll().filter((task) => !task.done).length;
+
+  badge.textContent = remaining === 0 ? 'All done! 🎉' : `${remaining} task${remaining === 1 ? '' : 's'} remaining`;
+}
+
 const TaskUI = {
   render() {
     const list = document.getElementById('task-list');
@@ -86,6 +95,8 @@ const TaskUI = {
       item.appendChild(deleteButton);
       list.appendChild(item);
     });
+
+    updateBadge();
   },
 
   bindAddTask() {
